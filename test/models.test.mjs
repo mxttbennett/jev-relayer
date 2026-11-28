@@ -169,6 +169,17 @@ test("a low-confidence inline pick survives only as a capped upgrade", async () 
   assert.equal(await pick("haiku", "opus"), null);
 });
 
+test("a low-confidence subagent pick falls back inline as a capped upgrade", async () => {
+  // Arrange
+  const providers = { jev: { remote: false, heuristic: false, run: async () => ({ placement: "subagent", agent: "Explore", model: "opus", confidence: 0.2 }) } };
+  const config = merge(DEFAULTS, { chain: ["jev"] });
+  // Act
+  const { verdict } = await classify({ text: "x", prompt: "x", agent: "claude", cwd: "/x", currentModel: "haiku" }, config, { providers, remoteOf: () => "" });
+  // Assert
+  assert.equal(verdict.placement, "inline");
+  assert.equal(verdict.model, "sonnet");
+});
+
 test("a prompt that names a model skips the classifier and resolves to an offered model", async () => {
   const providers = { jev: { remote: false, heuristic: false, run: async () => assert.fail("classifier ran") } };
   const config = { ...merge(DEFAULTS, { chain: ["jev"] }), models: { claude: { haiku: "", opus: "" }, codex: {} } };
