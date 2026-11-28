@@ -8,7 +8,7 @@ import { excerptOf } from "../src/classify.mjs";
 import { loadConfig } from "../src/config.mjs";
 import { DEFAULTS, isEnabled, merge, profileFor, resolveConfig } from "../src/defaults.mjs";
 import { migrateLegacyDirs } from "../src/legacy.mjs";
-import { dependsOnConversation, heuristicVerdict, shouldClassify } from "../src/heuristics.mjs";
+import { asksToWrite, dependsOnConversation, heuristicVerdict, shouldClassify } from "../src/heuristics.mjs";
 import { parseVerdict } from "../src/prompt.mjs";
 import { redact } from "../src/redact.mjs";
 import { claudeLine, codexLine, parseTranscript } from "../src/transcripts.mjs";
@@ -289,4 +289,15 @@ test("a prompt with attachments or a back-reference depends on the conversation"
   assert.equal(dependsOnConversation("go ahead", []), true);
   assert.equal(dependsOnConversation("find every caller of parse", []), false);
   assert.equal(dependsOnConversation("find every caller of parse"), false);
+});
+
+test("a prompt that asks to change files or git state asks to write", () => {
+  // Act & Assert
+  assert.equal(asksToWrite("Open a PR"), true);
+  assert.equal(asksToWrite("commit and push this"), true);
+  assert.equal(asksToWrite("squash-merge it"), true);
+  assert.equal(asksToWrite("fix the failing test in relay.test.mjs"), true);
+  assert.equal(asksToWrite("find every caller of parse"), false);
+  assert.equal(asksToWrite("where is this instructions block defined"), false);
+  assert.equal(asksToWrite(undefined), false);
 });
