@@ -240,6 +240,7 @@ test("a sibling verdict below siblingMinConfidence is treated as inline, one abo
   const weak = setup({ providers: { jev: answer({ placement: "sibling", model: "sonnet", confidence: 0.7 }, true), heuristics }, snapshot: priorTurn });
   assert.equal(await handlePrompt({ input, agent: "claude", config: weak.config, deps: weak.deps }), null);
   assert.equal(weak.logs[0].downgraded, "weak-sibling");
+  assert.equal(weak.logs[0].verdict.model, "sonnet");
   const strong = setup({ providers: { jev: answer({ placement: "sibling", model: "sonnet", confidence: 0.9 }, true), heuristics }, snapshot: priorTurn });
   assert.match(await handlePrompt({ input, agent: "claude", config: strong.config, deps: strong.deps }), /claude --bg/);
 });
@@ -250,6 +251,7 @@ test("a subagent verdict below subagentMinConfidence is treated as inline, and t
   await run({ input, agent: "claude", config: weak.config, deps: weak.deps });
   assert.equal(weak.logs[0].downgraded, "weak-subagent");
   assert.equal(weak.logs[0].verdict.placement, "inline");
+  assert.equal(weak.logs[0].verdict.model, "haiku");
   const lowered = setup({ providers: { jev: verdict, heuristics }, config: merge(DEFAULTS, { subagentMinConfidence: 0.65 }) });
   await run({ input, agent: "claude", config: lowered.config, deps: lowered.deps });
   assert.equal(lowered.logs[0].downgraded, undefined);
@@ -295,4 +297,5 @@ test("a subagent verdict for an editing agent type is treated as inline", async 
   await run({ input, agent: "claude", config, deps });
   assert.equal(logs[0].downgraded, "not-read-only");
   assert.equal(logs[0].verdict.placement, "inline");
+  assert.equal(logs[0].verdict.model, "opus");
 });
