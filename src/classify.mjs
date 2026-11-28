@@ -44,7 +44,7 @@ function downgradeReason(raw, { heuristic, isFirstPrompt }, config) {
 
 function inlineVerdict(raw, reason, currentModel, models) {
   const verdict = emptyVerdict("inline", raw.confidence);
-  if (reason === "low-confidence" && raw.placement === "inline") verdict.model = lowConfidenceModel(raw.model, currentModel, Object.keys(models));
+  verdict.model = reason === "low-confidence" ? lowConfidenceModel(raw.model, currentModel, Object.keys(models)) : raw.model;
   return verdict;
 }
 
