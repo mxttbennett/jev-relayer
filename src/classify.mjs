@@ -1,6 +1,7 @@
 import { AGENTS } from "./agents.mjs";
 import { runChain } from "./chain.mjs";
 import { profileFor } from "./defaults.mjs";
+import { asksToWrite } from "./heuristics.mjs";
 import { lowConfidenceModel, nearestModel, overrideRank } from "./policy.mjs";
 import { emptyVerdict } from "./prompt.mjs";
 import { redact } from "./redact.mjs";
@@ -32,10 +33,11 @@ function offeredChoices(config, agent) {
   };
 }
 
-function downgradeReason(raw, { heuristic, isFirstPrompt }, config) {
+function downgradeReason(raw, { heuristic, isFirstPrompt, prompt }, config) {
   const scored = !heuristic && raw.confidence != null;
   if (scored && raw.confidence < config.minConfidence) return "low-confidence";
   if (raw.placement === "subagent" && raw.agent && !READ_ONLY_AGENTS.has(raw.agent)) return "not-read-only";
+  if (raw.placement === "subagent" && asksToWrite(prompt)) return "writes";
   if (raw.placement === "subagent") return scored && raw.confidence < config.subagentMinConfidence ? "weak-subagent" : null;
   if (raw.placement !== "sibling") return null;
   if (isFirstPrompt) return "first-prompt";
@@ -68,7 +70,7 @@ export async function classify(signals, config, deps) {
   }
   const result = await runChain(names, deps.providers, input, deps.breaker);
   const raw = result.verdict;
-  const downgraded = downgradeReason(raw, { heuristic: result.heuristic, isFirstPrompt: signals.isFirstPrompt }, config);
+  const downgraded = downgradeReason(raw, { heuristic: result.heuristic, isFirstPrompt: signals.isFirstPrompt, prompt: signals.prompt }, config);
   const low = downgraded === "low-confidence";
   const verdict = downgraded ? inlineVerdict(raw, downgraded, signals.currentModel, offered.model) : raw;
   const prompt = low ? redact(signals.prompt, config.redact.names).text.slice(0, PROMPT_LOG_CHARS) : undefined;

@@ -299,3 +299,14 @@ test("a subagent verdict for an editing agent type is treated as inline", async 
   assert.equal(logs[0].verdict.placement, "inline");
   assert.equal(logs[0].verdict.model, "opus");
 });
+
+test("a subagent verdict for a request that writes is treated as inline and keeps its model", async () => {
+  // Arrange
+  const { deps, config, logs } = setup({ providers: { jev: answer({ placement: "subagent", agent: "Explore", model: "haiku", confidence: 0.95 }, true), heuristics } });
+  // Act
+  await run({ input: { ...input, prompt: "Open a PR" }, agent: "claude", config, deps });
+  // Assert
+  assert.equal(logs[0].downgraded, "writes");
+  assert.equal(logs[0].verdict.placement, "inline");
+  assert.equal(logs[0].verdict.model, "haiku");
+});

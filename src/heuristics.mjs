@@ -9,6 +9,10 @@ const BACK_REFERENCE =
   /\b(these|those|them|above|earlier|previous(ly)?|the (screenshot|image|picture|photo)|this (one|screenshot|image)|that one|same (pr|branch|file|one|thing|issue|ticket|plan))\b/i;
 const REPLY = /^\s*(yes|yep|yeah|ok(ay)?|sure|go ahead|do it|proceed|continue|sounds good|lgtm)\b/i;
 
+const WRITES =
+  /\b(commit|push|merge|squash|rebase|open (a |the )?pr|create (a |the )?pr|fix|edit|change|update|rename|delete|remove|implement|refactor|install|deploy)\b/i;
+
+export const asksToWrite = (prompt) => WRITES.test(prompt ?? "");
 export const dependsOnConversation = (prompt, attachments = []) => attachments.length > 0 || BACK_REFERENCE.test(prompt ?? "") || REPLY.test(prompt ?? "");
 
 function matches(patterns, prompt) {
