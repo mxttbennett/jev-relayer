@@ -109,6 +109,21 @@ A heavy prompt matches a regex in `gate.heavyPatterns`: by default fan-out slash
 `/peer-review-pr` and `/deep-plan`, and phrases such as "audit the whole repo". A list you write
 replaces the default list.
 
+### Hand off a large session
+
+Past `handoff.tokens` (default 200k) every message re-reads the whole conversation, so a long
+session costs more than a fresh one. When the context crosses that size, jev-relayer adds advice to
+the turn, in the hook and in the mod: update `STATE.md` in the repository root (at most
+`handoff.maxLines` lines: what is approved, what is left, the decisions), then tell you to switch
+chats and give you a summary to paste into a new session that starts by reading `STATE.md`. It does
+not wait for the classifier or the gate, and repeats only after the context grows by
+`cooldown.growth` (25%). Sibling handoff briefs tell the new session to read `STATE.md` first when
+it exists.
+
+```json
+{ "handoff": { "tokens": 150000, "maxLines": 30 } }
+```
+
 ### Classifier chains
 
 A chain lists providers in order, and the first that answers wins. `chain` sets the default,

@@ -32,6 +32,7 @@ export const DEFAULTS = {
     ],
   },
   cooldown: { prompts: 3, growth: 0.25 },
+  handoff: { tokens: 200000, maxLines: 40 },
   pricing: {
     haiku: { input: 1, cacheRead: 0.1, cacheWrite: 1.25, output: 5 },
     sonnet: { input: 3, cacheRead: 0.3, cacheWrite: 3.75, output: 15 },

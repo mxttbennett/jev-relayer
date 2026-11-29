@@ -1,6 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { AGENTS, siblingFlags } from '../src/agents.mjs'
+import { handoffAdvice } from '../src/handoff.mjs'
 import { gitOriginArgv, isEnabled, isSelfRouted, resolveConfig } from '../src/defaults.mjs'
 import { parseEnv } from '../src/envfile.mjs'
 import { createProviders } from '../src/providers.mjs'
@@ -35,6 +36,7 @@ const state = {
   spawned: new Set<string>(),
   agentEffort: new Map<string, EngineEffort>(),
   handedOff: false,
+  handoffTokens: null as number | null,
   typedPrompts: 0,
   lastStopAt: 0,
   lastWasDowngrade: false,
@@ -233,6 +235,7 @@ export const register: Register = on => {
     state.lastWasDowngrade = false
     state.siblingQuietUntil = 0
     state.handedOff = false
+    state.handoffTokens = null
     state.baseline = await $.session.model()
     return next(e)
   })
@@ -270,7 +273,14 @@ export const register: Register = on => {
       void record($, { event: 'deadline-miss', where: 'submit', deadlineMs: DEADLINE_MS })
     }
     const directive = decision && decision !== MISSED ? await act($, e.text, decision, e.attachments).catch(logFailure($, 'act')) : null
-    return next(directive ? { ...e, context: [...(e.context ?? []), directive] } : e)
+    const handoff = handoffAdvice({ contextTokens: (await $.session.usage().catch(() => null))?.context.tokens ?? 0, lastTokens: state.handoffTokens, config: state.config })
+    if (handoff) {
+      state.handoffTokens = handoff.tokens
+      void record($, { event: 'handoff', contextTokens: handoff.tokens })
+      $.ui.log(handoff.notice)
+    }
+    const added = [directive, handoff?.context].filter((line): line is string => Boolean(line))
+    return next(added.length ? { ...e, context: [...(e.context ?? []), ...added] } : e)
   })
 
   on('turn.step', async function* ($, e, next) {

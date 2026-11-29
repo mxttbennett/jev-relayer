@@ -296,3 +296,28 @@ test("a subagent verdict for an editing agent type is treated as inline", async 
   assert.equal(logs[0].downgraded, "not-read-only");
   assert.equal(logs[0].verdict.placement, "inline");
 });
+
+const bigSnapshot = (contextTokens) => ({ contextTokens, lastAt: 1_000_000, turns: [1, 2, 3].map((n) => ({ role: "user", text: `earlier ${n}` })) });
+
+test("past handoff.tokens it asks for a STATE.md update, then waits for 25% growth", async () => {
+  let snapshot = bigSnapshot(210000);
+  const { deps, config } = setup({ providers: { jev: answer({ placement: "inline", model: "sonnet", confidence: 0.9 }, true), heuristics } });
+  deps.readTranscript = () => snapshot;
+  const args = { input, agent: "claude", config, deps };
+  assert.match(await handlePrompt(args), /STATE\.md in the repository root.*at most 40 lines/);
+  assert.equal(await handlePrompt(args), null);
+  snapshot = bigSnapshot(270000);
+  assert.match(await handlePrompt(args), /STATE\.md/);
+});
+
+test("handoff advice survives the gate being closed and joins a routing nudge", async () => {
+  const { deps, config } = setup({ providers: { jev: answer({ placement: "subagent", model: "haiku", confidence: 0.9 }, true), heuristics }, snapshot: bigSnapshot(210000) });
+  const out = await handlePrompt({ input, agent: "claude", config, deps });
+  assert.match(out, /STATE\.md/);
+  assert.match(out, /subagent with model haiku/);
+});
+
+test("below handoff.tokens there is no STATE.md advice", async () => {
+  const { deps, config } = setup({ providers: { jev: answer({ placement: "inline", confidence: 0.9 }, true), heuristics }, snapshot: bigSnapshot(150000) });
+  assert.equal(await handlePrompt({ input, agent: "claude", config, deps }), null);
+});

@@ -47,7 +47,7 @@ export function buildNudge(verdict, { agent, contextTokens, flags = [] }) {
   }
   if (verdict.placement === "sibling") {
     const command = [...AGENTS[agent].siblingArgv(verdict.model, flags), '"<brief>"'].join(" ");
-    return `jev-relayer: this prompt looks independent of the conversation, which is large (${size}). Write a short handoff brief without pasting this conversation, show it to the user, and once they approve run: ${command}`;
+    return `jev-relayer: this prompt looks independent of the conversation, which is large (${size}). Write a short handoff brief without pasting this conversation, telling the session to read STATE.md in the repository root when that file exists, show it to the user, and once they approve run: ${command}`;
   }
   return null;
 }

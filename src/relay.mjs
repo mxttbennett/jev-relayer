@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { AGENTS, siblingFlags } from "./agents.mjs";
 import { classify, excerptOf } from "./classify.mjs";
 import { isEnabled, isModLoaded, isSelfRouted } from "./defaults.mjs";
+import { handoffAdvice } from "./handoff.mjs";
 import { cacheExpired, shouldClassify } from "./heuristics.mjs";
 import {
   DEGRADED_BADGE,
@@ -24,6 +25,18 @@ function coolingDown(nudge, contextTokens, cooldown) {
 
 export const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
+function handoffNudge({ input, agent, config, deps, snapshot }) {
+  const state = deps.state.load(input.session_id);
+  const advice = handoffAdvice({ contextTokens: snapshot.contextTokens, lastTokens: state.handoff?.tokens, config });
+  if (!advice) return null;
+  state.handoff = { tokens: advice.tokens };
+  deps.state.save(input.session_id, state);
+  deps.state.log({ event: "handoff", agent, session: input.session_id, contextTokens: advice.tokens });
+  return advice;
+}
+
+const joinLines = (parts) => parts.filter(Boolean).join("\n");
+
 export async function handlePrompt({ input, agent, config, deps }) {
   if (!isEnabled(config, agent, deps.env)) return null;
   if (agent === "claude" && isModLoaded(deps.env, deps.env.HOME ?? "", REPO_ROOT)) {
@@ -31,6 +44,16 @@ export async function handlePrompt({ input, agent, config, deps }) {
     return null;
   }
   const snapshot = deps.readTranscript(input.transcript_path);
+  const handoff = handoffNudge({ input, agent, config, deps, snapshot });
+  const routed = await routePrompt({ input, agent, config, deps, snapshot });
+  if (!handoff) return routed;
+  return {
+    context: joinLines([handoff.context, routed?.context]),
+    notice: joinLines([handoff.notice, routed?.notice]),
+  };
+}
+
+async function routePrompt({ input, agent, config, deps, snapshot }) {
   const contextTokens = snapshot.contextTokens;
   const idleMs = snapshot.lastAt ? deps.now() - snapshot.lastAt : 0;
   const priorPrompts = snapshot.turns.filter((t) => t.role === "user" && t.text !== input.prompt).length;
