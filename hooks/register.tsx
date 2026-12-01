@@ -16,7 +16,7 @@ import { isCorrection } from '../src/regret.mjs'
 import { taskLabel } from '../src/task-label.mjs'
 import { memoryBreaker } from '../src/breaker.mjs'
 import { createBufferedLog } from '../src/buffered-log.mjs'
-import { DEADLINE_MS, MISSED, composeBrief, repoState, MISSING_CONTEXT, MISSING_CONTEXT_MAX_CHARS, fetchLike, isEngineEffort, isUnavailable, modelLabel, withinDeadline } from './support.ts'
+import { DEADLINE_MS, MISSED, composeBrief, repoState, MISSING_CONTEXT, MISSING_CONTEXT_MAX_CHARS, fetchLike, isEngineEffort, isUnavailable, modelLabel, rowTag, withRowTag, withinDeadline } from './support.ts'
 import type { Decision, EngineEffort, Vars } from './support.ts'
 
 const SIBLING_QUIET_PROMPTS = 10
@@ -383,6 +383,12 @@ export const register: Register = on => {
     if (!state.handedOff || e.agentId || e.tool === 'Agent') return next(e)
     void record($, { event: 'action', placement: 'subagent', outcome: 'tool-denied', tool: e.tool })
     return { deny: 'jev-relayer handed this request to a subagent, which is running it now. Tools are blocked in this session until its reply ends; the result arrives when the subagent finishes.' }
+  })
+
+  on('ui.render', { component: 'AgentRow' }, ($, e, next) => {
+    const { id, model, effort, label, body } = e.props
+    if (!isOn() || !model || body !== undefined) return next(e)
+    return next({ ...e, props: { ...e.props, label: withRowTag(label, rowTag(model, effort ?? state.agentEffort.get(id))) } })
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
