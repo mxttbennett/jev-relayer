@@ -268,6 +268,7 @@ test("excerpt keeps up to maxTurns earlier messages, newest first, within the ch
   const turns = [1, 2, 3, 4, 5].map((n) => ({ role: n % 2 ? "user" : "assistant", text: `turn ${n}` }));
   assert.equal(excerptOf(turns, "now", 10), "user: turn 1\n\nassistant: turn 2\n\nuser: turn 3\n\nassistant: turn 4\n\nuser: turn 5\n\nuser: now");
   assert.equal(excerptOf(turns, "now", 2), "assistant: turn 4\n\nuser: turn 5\n\nuser: now");
+  assert.equal(excerptOf(turns, "now", 0), "user: now");
   const long = Array.from({ length: 10 }, (_, n) => ({ role: "user", text: `${n}`.repeat(1500) }));
   const excerpt = excerptOf(long, "now", 10);
   assert.ok(excerpt.length <= 6000 && excerpt.endsWith("user: now") && excerpt.includes("9".repeat(1500)) && !excerpt.includes("6666"));
