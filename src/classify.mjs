@@ -16,7 +16,7 @@ export function excerptOf(turns, prompt, maxTurns) {
   const earlier = turns.at(-1)?.role === "user" && turns.at(-1).text === prompt ? turns.slice(0, -1) : turns;
   const lines = [`user: ${prompt.slice(0, TURN_CHARS)}`];
   let used = lines[0].length;
-  for (const t of earlier.slice(-maxTurns).toReversed()) {
+  for (const t of (maxTurns > 0 ? earlier.slice(-maxTurns) : []).toReversed()) {
     const line = `${t.role}: ${t.text.slice(0, TURN_CHARS)}`;
     used += line.length + 2;
     if (used > TEXT_CHARS) break;
