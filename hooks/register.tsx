@@ -386,9 +386,9 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'AgentRow' }, ($, e, next) => {
-    const { id, model, effort, label, body } = e.props
+    const { id, model, effort, lastRequest, label, body } = e.props
     if (!isOn() || !model || body !== undefined) return next(e)
-    return next({ ...e, props: { ...e.props, label: withRowTag(label, rowTag(model, effort ?? state.agentEffort.get(id))) } })
+    return next({ ...e, props: { ...e.props, label: withRowTag(label, rowTag(model, effort ?? lastRequest?.effort ?? state.agentEffort.get(id))) } })
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {

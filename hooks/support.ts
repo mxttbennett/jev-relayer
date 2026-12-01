@@ -33,7 +33,7 @@ export const modelLabel = (tag: string, description = '') =>
   description.startsWith(`[${tag}] `) || description.startsWith(`[${tag} · `) ? description : `[${tag}] ${description}`.trimEnd()
 
 export const rowTag = (model: string, effort?: string | number) =>
-  [tierOf(model) ?? model, typeof effort === 'string' ? effort : null].filter(Boolean).join(' · ')
+  [tierOf(model) ?? model, effort === undefined || effort === null || effort === '' ? null : String(effort)].filter(Boolean).join(' · ')
 
 export const withRowTag = (label: string, tag: string) => `[${tag}] ${label.split('\n')[0].replace(/^\[[^\]]*\] /, '')}`.trimEnd()
 

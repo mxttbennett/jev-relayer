@@ -25,9 +25,23 @@ describe('model tag on subagent rows', () => {
     expect(drawn.props.label).toBe('[haiku · low] Review code')
   })
 
-  test('shows the model alone when the row has no effort level', async () => {
+  test('shows a numeric effort as written', async () => {
     // Act
-    const drawn = await drawRow({ effort: 3 })
+    const drawn = await drawRow({ effort: 8000 })
+    // Assert
+    expect(drawn.props.label).toBe('[haiku · 8000] Reading the parser')
+  })
+
+  test('takes the effort from the last request when the row has none', async () => {
+    // Act
+    const drawn = await drawRow({ lastRequest: { effort: 'medium' } })
+    // Assert
+    expect(drawn.props.label).toBe('[haiku · medium] Reading the parser')
+  })
+
+  test('shows the model alone when no effort is known', async () => {
+    // Act
+    const drawn = await drawRow({})
     // Assert
     expect(drawn.props.label).toBe('[haiku] Reading the parser')
   })
