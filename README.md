@@ -31,6 +31,8 @@ Each time jev-relayer acts, it prints one line:
 
 The number is the classifier's confidence, and `via` names the provider that answered.
 
+Each subagent row in the agent list starts with its model and effort, such as `[haiku · low] Reading the parser`. The tag stays in place while Claude Code updates the progress summary after it.
+
 ## The three verdicts
 
 | Verdict | Meaning | What happens |

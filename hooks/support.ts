@@ -1,5 +1,7 @@
 import type { EngineInterface } from 'claude-code'
 
+import { tierOf } from '../src/tiers.mjs'
+
 export type Decision = { placement: string; model: string | null; effort: string | null; toolset: string | null; agent?: string; title?: string; confidence: number | null; explicit?: boolean; provider?: string; context?: string }
 export type Vars = Record<string, string | undefined>
 
@@ -29,6 +31,11 @@ export function withinDeadline<T>($: EngineInterface, pending: Promise<T> | unde
 
 export const modelLabel = (tag: string, description = '') =>
   description.startsWith(`[${tag}] `) || description.startsWith(`[${tag} · `) ? description : `[${tag}] ${description}`.trimEnd()
+
+export const rowTag = (model: string, effort?: string | number) =>
+  [tierOf(model) ?? model, typeof effort === 'string' ? effort : null].filter(Boolean).join(' · ')
+
+export const withRowTag = (label: string, tag: string) => `[${tag}] ${label.split('\n')[0].replace(/^\[[^\]]*\] /, '')}`.trimEnd()
 
 const GIT_STATE = [['branch', ['branch', '--show-current']], ['status', ['status', '--short']], ['diff', ['diff', '--stat', 'HEAD']]] as const
 

@@ -3,7 +3,10 @@ import { register } from '../hooks/register.tsx'
 type Handler = (...args: any[]) => any
 
 export const handlers = new Map<string, Handler>()
-register(((event: string, ...rest: Handler[]) => handlers.set(event, rest.at(-1)!)) as any, {} as any)
+register(((event: string, ...rest: any[]) => {
+  const component = rest.length > 1 ? rest[0]?.component : undefined
+  handlers.set(component ? `${event}:${component}` : event, rest.at(-1)!)
+}) as any, {} as any)
 
 let sessions = 0
 
